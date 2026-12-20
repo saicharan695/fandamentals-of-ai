@@ -1,0 +1,73 @@
+import csv
+import json
+import os
+import requests
+
+# Step 0: Create a sample students.csv if it doesn't exist
+if not os.path.exists("students.csv"):
+    with open("students.csv", "w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["ID", "Name", "Math", "Science", "English"])
+        writer.writerow([1, "Aarav", 85, 90, 88])
+        writer.writerow([2, "Diya", 72, 68, 75])
+        writer.writerow([3, "Rohan", 95, 92, 96])
+        writer.writerow([4, "Ananya", 58, 60, 55])
+
+# Function to assign grades based on average score
+def calculate_grade(avg):
+    if avg >= 90:
+        return "A+"
+    elif avg >= 80:
+        return "A"
+    elif avg >= 70:
+        return "B"
+    elif avg >= 60:
+        return "C"
+    else:
+        return "F"
+
+# 1. Read CSV and process records using lists and dictionaries
+students_list = []
+with open("students.csv", "r") as file:
+    reader = csv.DictReader(file)
+    for row in reader:
+        marks = [int(row["Math"]), int(row["Science"]), int(row["English"])]
+        total = sum(marks)
+        average = round(total / len(marks), 2)
+        
+        student_record = {
+            "id": int(row["ID"]),
+            "name": row["Name"],
+            "total": total,
+            "average": average,
+            "grade": calculate_grade(average)
+        }
+        students_list.append(student_record)
+
+# 2. Fetch supplementary data from a public REST API (JSONPlaceholder)
+try:
+    response = requests.get("https://typicode.com", timeout=5)
+    response.raise_for_status()
+    api_data = response.json()
+    # Map API user IDs to their city and email
+    api_lookup = {user["id"]: {"city": user["address"]["city"], "email": user["email"]} for user in api_data}
+except Exception as e:
+    print(f"API fetch failed ({e}), using fallback sample data.")
+    api_lookup = {
+        1: {"city": "Hyderabad", "email": "aarav@example.com"},
+        2: {"city": "Bengaluru", "email": "diya@example.com"},
+        3: {"city": "Chennai", "email": "rohan@example.com"},
+        4: {"city": "Mumbai", "email": "ananya@example.com"}
+    }
+
+# 3. Combine CSV results with API data
+for student in students_list:
+    extra = api_lookup.get(student["id"], {"city": "Unknown", "email": "N/A"})
+    student.update(extra)
+
+# 4. Save combined result to a new JSON file
+with open("combined_students.json", "w") as out_file:
+    json.dump(students_list, out_file, indent=4)
+
+print("Successfully saved combined data to 'combined_students.json':")
+print(json.dumps(students_list, indent=4))
