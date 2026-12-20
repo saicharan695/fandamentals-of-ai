@@ -1,0 +1,58 @@
+import time
+import numpy as np
+import pandas as pd  # type: ignore
+
+# 1. Load a sample real-world style dataset (with intentional missing values, duplicates, and bad types)
+data = {
+    "OrderID": [101, 102, 103, 104, 102, 105],
+    "Category": ["Electronics", "Clothing", "Electronics", "Groceries", "Clothing", "Groceries"],
+    "Price": ["250.50", "45.00", None, "15.25", "45.00", "30.00"],
+    "Quantity": [2, 3, 1, np.nan, 3, 5]
+}
+df = pd.DataFrame(data)
+
+print("--- Original DataFrame ---")
+print(df)
+print("\n--- Structure & Info ---")
+print(df.info())
+
+# 2. Data Cleaning
+# Remove duplicate rows
+df = df.drop_duplicates()
+
+# Fix incorrect data types (convert Price string to numeric)
+df["Price"] = pd.to_numeric(df["Price"], errors="coerce")
+
+# Handle missing values (fill with column mean)
+df["Price"] = df["Price"].fillna(df["Price"].mean())
+df["Quantity"] = df["Quantity"].fillna(df["Quantity"].median())
+
+# Create a Total Sales column
+df["Total_Sales"] = df["Price"] * df["Quantity"]
+
+# 3. Filter, Sort, Group, and Aggregate
+filtered_df = df[df["Total_Sales"] > 50].sort_values(by="Total_Sales", ascending=False)
+grouped_summary = df.groupby("Category")["Total_Sales"].agg(["count", "sum", "mean"])
+
+print("\n--- Cleaned & Sorted Data (Total Sales > 50) ---")
+print(filtered_df)
+print("\n--- Grouped Summary by Category ---")
+print(grouped_summary)
+
+# 4. Compare NumPy vectorised calculation vs Python loop
+size = 1_000_000
+py_list = list(range(size))
+np_arr = np.arange(size)
+
+# Python loop timing
+start_loop = time.time()
+loop_result = [x * 2 for x in py_list]
+end_loop = time.time()
+
+# NumPy vectorised timing
+start_vec = time.time()
+vec_result = np_arr * 2
+end_vec = time.time()
+
+print(f"\nPython Loop Time: {(end_loop - start_loop):.5f} seconds")
+print(f"NumPy Vectorised Time: {(end_vec - start_vec):.5f} seconds")
